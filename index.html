@@ -1,0 +1,268 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>تطبيقي المتكامل - النسخة المستقرة</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/js/all.min.js"></script>
+    <style>
+        :root {
+            --bg-color: #f4f7f6;
+            --primary-color: #2c3e50;
+            --gym-color: #e74c3c;
+            --home-color: #3498db;
+            --work-color: #f1c40f;
+            --alert-color: #e67e22;
+            --prayer-color: #27ae60;
+            --card-bg: #ffffff;
+        }
+
+        body { font-family: 'Segoe UI', Tahoma, sans-serif; background-color: #1a1a1a; margin: 0; padding: 0; display: flex; justify-content: center; }
+        .mobile-container { width: 100%; max-width: 450px; background: var(--bg-color); min-height: 100vh; position: relative; box-shadow: 0 0 20px rgba(0,0,0,0.5); padding-bottom: 80px;}
+        header { background: var(--primary-color); color: white; padding: 20px; text-align: center; font-weight: bold; border-bottom-left-radius: 20px; border-bottom-right-radius: 20px; }
+        
+        /* شريط التنبيه المرتبط بالوقت والتاريخ */
+        .next-alert-bar { background: #fdf2e9; border: 1px solid var(--alert-color); margin: 10px 20px; padding: 12px; border-radius: 12px; font-size: 0.85rem; color: #a04000; text-align: center; font-weight: bold; line-height: 1.4; }
+        
+        .main-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 15px; padding: 20px; }
+        .icon-card { background: var(--card-bg); padding: 25px 10px; border-radius: 15px; text-align: center; cursor: pointer; box-shadow: 0 4px 6px rgba(0,0,0,0.05); }
+        .sub-page { display: none; padding: 20px; animation: slideIn 0.3s ease-out; }
+        @keyframes slideIn { from { transform: translateY(10px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+        .back-btn { background: #eee; border: none; padding: 10px 15px; border-radius: 10px; margin-bottom: 15px; cursor: pointer; font-weight: bold; }
+
+        /* القوائم والترقيم */
+        .list-item { background: white; margin-bottom: 8px; padding: 12px; border-radius: 10px; display: flex; justify-content: space-between; align-items: center; box-shadow: 0 2px 4px rgba(0,0,0,0.02); }
+        .list-item.done { opacity: 0.5; background: #e8f5e9; }
+        .list-item.done .editable-text { text-decoration: line-through; color: #888; }
+        .item-index { background: var(--primary-color); color: white; width: 22px; height: 22px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; font-size: 0.7rem; margin-left: 10px; flex-shrink: 0; font-weight: bold; }
+        
+        /* الجيم: خانات عريضة كما طلبت */
+        .gym-inputs-inline { display: flex; gap: 5px; margin-right: 8px; }
+        .gym-inputs-inline input { width: 85px; border: 1px solid #ddd; border-radius: 6px; padding: 5px; font-size: 0.8rem; text-align: center; font-weight: bold; }
+
+        /* المالية: استعادة التصميم الموزع (الراتب، المصروف، المتبقي) */
+        .finance-card { background: white; padding: 15px; border-radius: 15px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 20px; text-align: center; box-shadow: 0 4px 6px rgba(0,0,0,0.05); }
+        .fin-val { font-weight: bold; display: block; margin-top: 5px; font-size: 0.9rem; }
+
+        /* التنبيهات: الساعة الكلاسيكية */
+        .selected-time-display { background: #111; color: #0f0; padding: 20px; border-radius: 15px; text-align: center; font-family: 'Courier New', monospace; margin-bottom: 20px; border: 3px solid #333; }
+        .time-digits { font-size: 3rem; display: block; }
+
+        /* الجيم العلوي */
+        .info-box { background: white; padding: 15px; border-radius: 12px; margin-bottom: 15px; border-right: 5px solid var(--gym-color); }
+        .info-row { display: flex; justify-content: space-between; padding: 8px 0; border-bottom: 1px solid #eee; align-items: center; }
+        .info-row input { border: none; text-align: left; font-weight: bold; color: var(--gym-color); width: 50%; outline: none; background: transparent; }
+
+        .btn-main { width: 100%; padding: 15px; border: none; border-radius: 10px; background: var(--primary-color); color: white; font-weight: bold; cursor: pointer; margin-bottom: 10px; }
+        .tabs-container { display: flex; gap: 5px; margin: 15px 0; }
+        .tab-btn { flex: 1; padding: 10px; background: #fff; text-align: center; border-radius: 8px; cursor: pointer; font-weight: bold; border: 1px solid #ddd; }
+        .tab-btn.gym-active { background: var(--gym-color); color: white; }
+    </style>
+</head>
+<body>
+
+<div class="mobile-container">
+    <header>مساعدي الذكي</header>
+
+    <div class="next-alert-bar" id="next-alert-info">
+        <i class="fas fa-clock"></i> لا توجد تنبيهات
+    </div>
+
+    <div id="main-menu" class="main-grid">
+        <div class="icon-card" onclick="openPage('gym-page')"><i class="fas fa-dumbbell fa-2x" style="color:var(--gym-color)"></i><br>الجيم</div>
+        <div class="icon-card" onclick="openPage('home-page')"><i class="fas fa-sticky-note fa-2x" style="color:var(--home-color)"></i><br>ملاحظاتي</div>
+        <div class="icon-card" onclick="openPage('work-page')"><i class="fas fa-wallet fa-2x" style="color:var(--work-color)"></i><br>المالية</div>
+        <div class="icon-card" onclick="openPage('alert-page')"><i class="fas fa-bell fa-2x" style="color:var(--alert-color)"></i><br>التنبيهات</div>
+        <div class="icon-card" onclick="openPage('prayer-page')" style="grid-column: span 2;"><i class="fas fa-mosque fa-2x" style="color:var(--prayer-color)"></i><br>الأذكار والأدعية</div>
+    </div>
+
+    <div id="gym-page" class="sub-page">
+        <button class="back-btn" onclick="closePage()">رجوع</button>
+        <div class="info-box">
+            <div class="info-row">الوزن: <input type="text" id="gym-weight" oninput="saveGymInfo()"></div>
+            <div class="info-row">الطول: <input type="text" id="gym-height" oninput="saveGymInfo()"></div>
+            <div class="info-row">تاريخ البدء: <input type="date" id="gym-start" oninput="saveGymInfo()"></div>
+            <div class="info-row">تاريخ الانتهاء: <input type="date" id="gym-end" oninput="saveGymInfo()"></div>
+        </div>
+        <div class="tabs-container">
+            <div class="tab-btn gym-active gym-t" onclick="setGymDay(1)">اليوم 1</div>
+            <div class="tab-btn gym-t" onclick="setGymDay(2)">اليوم 2</div>
+            <div class="tab-btn gym-t" onclick="setGymDay(3)">اليوم 3</div>
+        </div>
+        <div id="gym-list-1" class="gym-list-div"></div>
+        <div id="gym-list-2" class="gym-list-div" style="display:none"></div>
+        <div id="gym-list-3" class="gym-list-div" style="display:none"></div>
+        <input type="text" id="gym-in" placeholder="اسم التمرين..." style="width:100%; padding:15px; border-radius:10px; border:1px solid #ddd; margin-top:10px;">
+        <button class="btn-main" style="background:var(--gym-color); margin-top:10px;" onclick="addGymExercise()">إضافة تمرين</button>
+    </div>
+
+    <div id="work-page" class="sub-page">
+        <button class="back-btn" onclick="closePage()">رجوع</button>
+        <div class="finance-card">
+            <div><span>الراتب</span><span class="fin-val" id="disp-salary">0</span></div>
+            <div><span>مصاريف</span><span class="fin-val" style="color:red" id="disp-expenses">0</span></div>
+            <div><span>المتبقي</span><span class="fin-val" style="color:green" id="disp-balance">0</span></div>
+        </div>
+        <input type="number" id="in-salary" placeholder="إدخال الراتب" style="width:100%; padding:15px; margin-bottom:10px; border-radius:10px; border:1px solid #ddd;">
+        <button class="btn-main" onclick="updateFin('salary')">تحديث الراتب</button>
+        <input type="text" id="in-expenses" placeholder="خصم مصاريف (مثال: 5000+2000)" style="width:100%; padding:15px; margin-bottom:10px; border-radius:10px; border:1px solid #ddd;">
+        <button class="btn-main" style="background:var(--expense-color)" onclick="updateFin('expense')">خصم المصاريف</button>
+        
+        <div style="display:flex; gap:10px; margin-top:20px;">
+            <button class="btn-main" style="background:#6c757d; font-size:0.8rem;" onclick="clearFin('salary')">تصفير الراتب</button>
+            <button class="btn-main" style="background:#6c757d; font-size:0.8rem;" onclick="clearFin('expense')">تصفير المصاريف</button>
+        </div>
+    </div>
+
+    <div id="alert-page" class="sub-page">
+        <button class="back-btn" onclick="closePage()">رجوع</button>
+        <div class="selected-time-display">
+            <span class="time-digits" id="digi-time">--:--</span>
+            <span id="digi-period" style="display:block; margin-top:5px;">إختر موعداً</span>
+        </div>
+        <input type="datetime-local" id="al-t" onchange="formatDigitalTime(this.value)" style="width:100%; padding:15px; margin-bottom:10px; border-radius:8px; border:1px solid #ccc;">
+        <input type="text" id="al-txt" placeholder="عنوان التنبيه..." style="width:100%; padding:15px; margin-bottom:10px; border-radius:8px; border:1px solid #ccc;">
+        <button class="btn-main" style="background:var(--alert-color)" onclick="addAlert()">حفظ التنبيه</button>
+        <div id="al-list-container"></div>
+    </div>
+
+    <div id="home-page" class="sub-page">
+        <button class="back-btn" onclick="closePage()">رجوع</button>
+        <div id="h-list"></div>
+        <input id="h-in" placeholder="ملاحظة..." style="width:100%; padding:15px; border-radius:10px; border:1px solid #ddd; margin-bottom:10px;">
+        <button class="btn-main" onclick="addItem('h-list','h-in','notes')">إضافة ملاحظة مرقمة</button>
+    </div>
+
+    <div id="prayer-page" class="sub-page">
+        <button class="back-btn" onclick="closePage()">رجوع</button>
+        <div class="tabs-container">
+            <div class="tab-btn active p-t" onclick="setPrayerCat('ad')">أدعية</div>
+            <div class="tab-btn p-t" onclick="setPrayerCat('az')">أذكار</div>
+        </div>
+        <div id="list-ad" class="p-list-div"></div>
+        <div id="list-az" class="p-list-div" style="display:none"></div>
+        <input type="text" id="p-in" placeholder="نص جديد..." style="width:100%; margin-top:10px; padding:15px; border-radius:8px; border:1px solid #ccc;">
+        <button class="btn-main" style="background:var(--prayer-color)" onclick="addPrayer()">إضافة للقائمة</button>
+    </div>
+
+    <div class="footer-tools">
+        <button class="tool-btn" onclick="exportData()"><i class="fas fa-copy"></i><br>نسخ</button>
+        <button class="tool-btn" onclick="importData()"><i class="fas fa-paste"></i><br>استعادة</button>
+    </div>
+</div>
+
+<script>
+    let alertsArray = JSON.parse(localStorage.getItem('my_alerts')) || [];
+    let finSalary = parseFloat(localStorage.getItem('fin_salary')) || 0;
+    let finExpenses = parseFloat(localStorage.getItem('fin_expenses')) || 0;
+    let notesArray = JSON.parse(localStorage.getItem('my_notes')) || [];
+    let gymExercises = JSON.parse(localStorage.getItem('gym_ex_final_v1')) || { 1:[], 2:[], 3:[] };
+    let prayerData = JSON.parse(localStorage.getItem('prayer_list')) || { ad:[], az:[] };
+    let doneStatus = JSON.parse(localStorage.getItem('done_items')) || {};
+    let currentGymDay = 1, currentPrayerCat = 'ad';
+
+    window.onload = function() { 
+        loadGymInfo(); refreshAllLists(); updateFinanceUI(); setInterval(updateBar, 1000);
+    };
+
+    function saveAll() {
+        localStorage.setItem('fin_salary', finSalary);
+        localStorage.setItem('fin_expenses', finExpenses);
+        localStorage.setItem('my_notes', JSON.stringify(notesArray));
+        localStorage.setItem('gym_ex_final_v1', JSON.stringify(gymExercises));
+        localStorage.setItem('prayer_list', JSON.stringify(prayerData));
+        localStorage.setItem('my_alerts', JSON.stringify(alertsArray));
+        localStorage.setItem('done_items', JSON.stringify(doneStatus));
+    }
+
+    // المالية - نظام الكود الأول
+    function updateFinanceUI() {
+        document.getElementById('disp-salary').innerText = finSalary.toLocaleString();
+        document.getElementById('disp-expenses').innerText = finExpenses.toLocaleString();
+        document.getElementById('disp-balance').innerText = (finSalary - finExpenses).toLocaleString();
+    }
+    function updateFin(type) {
+        let valInput = document.getElementById(type==='salary'?'in-salary':'in-expenses').value;
+        let val = 0; try { val = eval(valInput.replace(/[^-+*/0-9.]/g, '')) || 0; } catch { val = parseFloat(valInput) || 0; }
+        if(type==='salary') finSalary = val; else finExpenses += val;
+        saveAll(); updateFinanceUI();
+        document.getElementById(type==='salary'?'in-salary':'in-expenses').value='';
+    }
+    function clearFin(type) { if(type==='salary') finSalary=0; else finExpenses=0; saveAll(); updateFinanceUI(); }
+
+    // التنبيهات - الشريط العلوي مع الوقت والتاريخ
+    function updateBar() {
+        let bar = document.getElementById('next-alert-info');
+        let now = new Date().getTime();
+        let future = alertsArray.filter(a => new Date(a.time).getTime() > now).sort((a,b) => new Date(a.time) - new Date(b.time));
+        if(future.length > 0) {
+            let next = future[0], nextDate = new Date(next.time);
+            let diff = nextDate.getTime() - now;
+            let h = Math.floor(diff/3600000), m = Math.floor((diff%3600000)/60000), s = Math.floor((diff%60000)/1000);
+            let timeStr = nextDate.toLocaleTimeString('ar-EG', {hour:'2-digit', minute:'2-digit'});
+            let dateStr = nextDate.toLocaleDateString('ar-EG', {month:'short', day:'numeric'});
+            bar.innerHTML = `<i class="fas fa-bell"></i> ${next.text} - ${dateStr} (${timeStr}) <br> <small>متبقي: ${h}:${m}:${s}</small>`;
+        } else bar.innerHTML = '<i class="fas fa-clock"></i> لا توجد تنبيهات قادمة';
+    }
+
+    function formatDigitalTime(v) { 
+        let d = new Date(v);
+        let h = d.getHours(), m = d.getMinutes().toString().padStart(2, '0');
+        let p = h >= 12 ? 'مساءً' : 'صباحاً', h12 = h % 12 || 12;
+        document.getElementById('digi-time').innerText = `${h12}:${m}`;
+        document.getElementById('digi-period').innerText = p + " - " + d.toLocaleDateString();
+    }
+
+    function renderList(lid, arr, type, sub) {
+        let l = document.getElementById(lid); l.innerHTML = '';
+        arr.forEach((item, idx) => {
+            let itemKey = `${type}-${sub}-${idx}`;
+            let d = document.createElement('div'); 
+            d.className = `list-item ${doneStatus[itemKey] ? 'done' : ''}`;
+            let isGym = (type === 'gym');
+            let gymInputs = isGym ? `<div class="gym-inputs-inline">
+                <input type="text" placeholder="تكرار" value="${item.reps || ''}" oninput="updateGymVal(${sub}, ${idx}, 'reps', this.value)">
+                <input type="text" placeholder="وزن" value="${item.weight || ''}" oninput="updateGymVal(${sub}, ${idx}, 'weight', this.value)">
+            </div>` : '';
+            d.innerHTML = `<span class="item-index">${idx+1}</span><span class="editable-text" onclick="toggleDone('${itemKey}')">${isGym?item.text:item}</span>${gymInputs}
+                <div style="display:flex; gap:8px;"><i class="fas fa-edit" style="color:#3498db" onclick="editItem('${type}', ${idx}, '${sub}')"></i><i class="fas fa-trash" style="color:red" onclick="deleteItem('${type}', ${idx}, '${sub}')"></i></div>`;
+            l.appendChild(d);
+        });
+    }
+
+    function updateGymVal(day, idx, f, v) { gymExercises[day][idx][f] = v; saveAll(); }
+    function addGymExercise() { let txt = document.getElementById('gym-in').value; if(txt){ gymExercises[currentGymDay].push({text:txt, reps:'', weight:''}); saveAll(); refreshAllLists(); document.getElementById('gym-in').value=''; } }
+    function toggleDone(key) { doneStatus[key] = !doneStatus[key]; saveAll(); refreshAllLists(); }
+    function refreshAllLists() {
+        renderList('h-list', notesArray, 'notes');
+        renderList('gym-list-1', gymExercises[1], 'gym', 1);
+        renderList('gym-list-2', gymExercises[2], 'gym', 2);
+        renderList('gym-list-3', gymExercises[3], 'gym', 3);
+        renderList('list-ad', prayerData.ad, 'prayer', 'ad');
+        renderList('list-az', prayerData.az, 'prayer', 'az');
+        renderAlerts();
+    }
+    function addAlert() { let t = document.getElementById('al-t').value, txt = document.getElementById('al-txt').value; if(t && txt){ alertsArray.push({id:Date.now(), time:t, text:txt}); saveAll(); renderAlerts(); } }
+    function renderAlerts() {
+        let c = document.getElementById('al-list-container'); c.innerHTML = "";
+        alertsArray.sort((a,b)=>new Date(a.time)-new Date(b.time)).forEach((al, idx) => {
+            c.innerHTML += `<div class="list-item"><span class="item-index">${idx+1}</span><div style="flex:1"><b>${al.text}</b><br><small>${al.time.replace('T',' ')}</small></div><i class="fas fa-trash" style="color:red" onclick="deleteAlert(${al.id})"></i></div>`;
+        });
+    }
+    function deleteAlert(id) { alertsArray = alertsArray.filter(a=>a.id!==id); saveAll(); renderAlerts(); }
+    function saveGymInfo() { localStorage.setItem('gym_info_final', JSON.stringify({w:document.getElementById('gym-weight').value, h:document.getElementById('gym-height').value, s:document.getElementById('gym-start').value, e:document.getElementById('gym-end').value})); }
+    function loadGymInfo() { let gi = JSON.parse(localStorage.getItem('gym_info_final')); if(gi){ document.getElementById('gym-weight').value=gi.w||''; document.getElementById('gym-height').value=gi.h||''; document.getElementById('gym-start').value=gi.s||''; document.getElementById('gym-end').value=gi.e||''; } }
+    function addItem(lid, iid, type, sub) { let inp=document.getElementById(iid); if(inp.value){ if(type==='notes') notesArray.push(inp.value); else prayerData[sub].push(inp.value); saveAll(); refreshAllLists(); inp.value=''; } }
+    function deleteItem(type, idx, sub) { if(confirm("حذف؟")){ if(type==='notes') notesArray.splice(idx,1); else if(type==='gym') gymExercises[sub].splice(idx,1); else prayerData[sub].splice(idx,1); saveAll(); refreshAllLists(); } }
+    function editItem(type, idx, sub) { let cur = type==='gym'?gymExercises[sub][idx].text : type==='prayer'?prayerData[sub][idx] : notesArray[idx]; let n = prompt("تعديل:", cur); if(n){ if(type==='notes') notesArray[idx]=n; else if(type==='gym') gymExercises[sub][idx].text=n; else prayerData[sub][idx]=n; saveAll(); refreshAllLists(); } }
+    function addPrayer() { addItem(`list-${currentPrayerCat}`, 'p-in', 'prayer', currentPrayerCat); }
+    function setGymDay(day) { currentGymDay=day; document.querySelectorAll('.gym-t').forEach((b,i)=>b.classList.toggle('gym-active', i+1===day)); document.querySelectorAll('.gym-list-div').forEach((l,i)=>l.style.display=i+1===day?'block':'none'); }
+    function setPrayerCat(cat) { currentPrayerCat=cat; document.querySelectorAll('.p-t').forEach(b=>b.classList.toggle('active', b.getAttribute('onclick').includes(cat))); document.querySelectorAll('.p-list-div').forEach(d=>d.style.display=d.id==='list-'+cat?'block':'none'); }
+    function openPage(id) { document.querySelectorAll('.sub-page').forEach(p=>p.style.display='none'); document.getElementById('main-menu').style.display='none'; document.getElementById(id).style.display='block'; }
+    function closePage() { document.getElementById('main-menu').style.display='grid'; document.querySelectorAll('.sub-page').forEach(p=>p.style.display='none'); }
+    function exportData() { prompt("بياناتك:", JSON.stringify(localStorage)); }
+    function importData() { let d=prompt("ألصق البيانات:"); if(d){ let j=JSON.parse(d); Object.keys(j).forEach(k=>localStorage.setItem(k, j[k])); location.reload(); } }
+</script>
+
+</body>
+</html>
